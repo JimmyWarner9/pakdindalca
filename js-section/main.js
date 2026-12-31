@@ -294,18 +294,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const navMenu   = document.getElementById('navMenu');
 
     if (hamburger && navMenu) {
-        hamburger.addEventListener('click', () => {
-            navMenu.classList.toggle('open');
-            hamburger.classList.toggle('is-open', navMenu.classList.contains('open'));
-            hamburger.setAttribute('aria-expanded', navMenu.classList.contains('open') ? 'true' : 'false');
-        });
-
+        const setOpen = open => {
+            navMenu.classList.toggle('open', open);
+            hamburger.classList.toggle('is-open', open);
+            hamburger.setAttribute('aria-expanded', String(open));
+        };
+        hamburger.setAttribute('aria-controls', navMenu.id);
+        setOpen(navMenu.classList.contains('open'));
+        hamburger.addEventListener('click', () => setOpen(!navMenu.classList.contains('open')));
         navMenu.querySelectorAll('a').forEach(link => {
-            link.addEventListener('click', () => {
-                navMenu.classList.remove('open');
-                hamburger.classList.remove('is-open');
-                hamburger.setAttribute('aria-expanded', 'false');
-            });
+            link.addEventListener('click', () => setOpen(false));
+        });
+        document.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || event.defaultPrevented || !navMenu.classList.contains('open')) return;
+            setOpen(false);
+            hamburger.focus();
         });
     }
 
