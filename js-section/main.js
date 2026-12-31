@@ -24,8 +24,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
     /* Install prompt for Android Chrome and iPhone Safari */
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    // Browser privacy settings may block even reading the storage property.
+    function readPreference(storage, key) {
+        try { return window[storage].getItem(key); }
+        catch { return null; }
+    }
+
+    function savePreference(storage, key, value) {
+        try { window[storage].setItem(key, value); }
+        catch { /* Keep the current page usable without persistence. */ }
+    }
+
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    if (isMobile && !isStandalone && !sessionStorage.getItem('pakdin-install-dismissed')) {
+    if (isMobile && !isStandalone && !readPreference('sessionStorage', 'pakdin-install-dismissed')) {
         const banner = document.createElement('aside');
         banner.className = 'pwa-install-banner';
         banner.setAttribute('role', 'dialog');
@@ -33,7 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
         banner.innerHTML = '<div><strong>Install Pak Din app</strong><span>Order pickup faster from your home screen.</span></div><button class="pwa-install-button" type="button">Install</button><button class="pwa-install-close" type="button" aria-label="Dismiss">×</button>';
         document.body.appendChild(banner);
         const installButton = banner.querySelector('.pwa-install-button');
-        const closeBanner = () => { sessionStorage.setItem('pakdin-install-dismissed', '1'); banner.remove(); };
+        const closeBanner = () => { savePreference('sessionStorage', 'pakdin-install-dismissed', '1'); banner.remove(); };
         banner.querySelector('.pwa-install-close').addEventListener('click', closeBanner);
         let installEvent;
         window.addEventListener('beforeinstallprompt', event => {
@@ -162,9 +173,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const select = document.createElement('select'); select.id='languageSwitcher'; select.className='language-switcher'; select.setAttribute('aria-label','Language');
         select.innerHTML='<option value="en">EN</option><option value="bm">BM</option><option value="zh">中文</option>';
         nav.appendChild(select);
-        const applyLanguage = lang => { const map=translations[lang]||translations.en; document.querySelectorAll('body *').forEach(el=>{ if(el.children.length) return; const original=el.dataset.i18n||el.textContent.trim().replace(/\s+/g,' '); if(!original) return; el.dataset.i18n=original; const key=original.toUpperCase(); el.textContent=map[key]||original; }); select.value=lang; localStorage.setItem('pakdin-language',lang); };
+        const applyLanguage = lang => { const map=translations[lang]||translations.en; document.querySelectorAll('body *').forEach(el=>{ if(el.children.length) return; const original=el.dataset.i18n||el.textContent.trim().replace(/\s+/g,' '); if(!original) return; el.dataset.i18n=original; const key=original.toUpperCase(); el.textContent=map[key]||original; }); select.value=lang; savePreference('localStorage', 'pakdin-language', lang); };
         select.addEventListener('change',()=>applyLanguage(select.value));
-        applyLanguage(localStorage.getItem('pakdin-language')||'en');
+        const saved = readPreference('localStorage', 'pakdin-language');
+        applyLanguage(['en', 'bm', 'zh'].includes(saved) ? saved : 'en');
     }
 
     /* ── Navbar scroll effect ──────────────── */
