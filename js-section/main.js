@@ -278,11 +278,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const cateringForm = document.getElementById('cateringEnquiryForm');
     if (cateringForm) {
+        const submit = cateringForm.querySelector('button[type="submit"]');
+        const status = document.getElementById('cateringEnquiryStatus');
+        cateringForm.addEventListener('input', () => {
+            status.replaceChildren();
+            submit.disabled = false;
+        });
         cateringForm.addEventListener('submit', async event => {
             event.preventDefault();
+            if (submit.disabled) return;
             const formData = new FormData(cateringForm);
             const details = Object.fromEntries(formData.entries());
-            const status = document.getElementById('cateringEnquiryStatus');
             const message = [
                 'Catering enquiry — Pak Din Nasi Dalcha',
                 `Name: ${details.name}`,
@@ -293,15 +299,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 `Venue: ${details.venue}`,
                 `Notes: ${details.notes || 'None'}`
             ].join('\n');
+            const link = document.createElement('a');
+            link.href = 'https://wa.me/60125033639?text=' + encodeURIComponent(message);
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = 'Open WhatsApp';
+            status.replaceChildren('Review and send your enquiry in WhatsApp. If it did not open, use this link: ', link);
+            submit.disabled = true;
+            window.open(link.href, '_blank', 'noopener,noreferrer');
+
             if (window.supabase && window.PAKDIN_SUPABASE_URL) {
                 try {
                     const db = supabase.createClient(window.PAKDIN_SUPABASE_URL, window.PAKDIN_SUPABASE_ANON_KEY);
                     await db.from('catering_enquiries').insert({ customer_name: details.name, phone: details.phone, event_type: details.eventType, event_date: details.date, guests: Number(details.guests), venue: details.venue, notes: details.notes || '' });
                 } catch (_) {}
             }
-            status.textContent = 'Opening WhatsApp with your enquiry…';
-            window.open('https://wa.me/60125033639?text=' + encodeURIComponent(message), '_blank', 'noopener');
-            cateringForm.reset();
         });
     }
 
