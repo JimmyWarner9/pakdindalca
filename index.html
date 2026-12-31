@@ -6,8 +6,8 @@
     <title>Pak Din Nasi Dalcha — Since 1998 | Jelutong, Penang</title>
     <meta name="description" content="Pak Din Nasi Dalcha in Jelutong, Penang. Authentic halal Nasi Dalcha, pickup orders, table bookings and catering since 1998.">
     <link rel="canonical" href="https://pakdindalca.my/">
-    <link rel="icon" type="image/png" sizes="512x512" href="/image/food-section/logo-section/pakdin_pwa_icon.png">
-    <link rel="apple-touch-icon" href="/image/food-section/logo-section/pakdin_pwa_icon.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="./image/food-section/logo-section/pakdin_pwa_icon.png">
+    <link rel="apple-touch-icon" href="./image/food-section/logo-section/pakdin_pwa_icon.png">
     <meta property="og:site_name" content="Pak Din Nasi Dalcha">
     <meta property="og:title" content="Pak Din Nasi Dalcha — Since 1998">
     <meta property="og:description" content="Authentic halal Nasi Dalcha, pickup orders and catering in Penang.">
@@ -18,21 +18,39 @@
     <style>html,body{background:#101820!important;color:#fff;margin:0} .boot-screen{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;align-content:center;gap:14px;background:#101820;color:#e8b96a;font:600 11px Arial,sans-serif;letter-spacing:2px;text-transform:uppercase}.boot-screen img{width:68px;height:68px;object-fit:contain}</style>
 </head>
 <body style="margin:0;background:#101820;color:#fff;font-family:Arial,sans-serif">
-    <div class="boot-screen" role="status" aria-label="Loading Pak Din Nasi Dalcha"><img src="/image/food-section/logo-section/pakdin_pwa_icon.png" alt="Pak Din Nasi Dalcha"><span>Preparing Pak Din…</span></div>
+    <div class="boot-screen" role="status" aria-label="Loading Pak Din Nasi Dalcha"><img src="./image/food-section/logo-section/pakdin_pwa_icon.png" alt="Pak Din Nasi Dalcha"><span>Preparing Pak Din…</span></div>
+    <noscript>
+        <style>.boot-screen { display: none }</style>
+        <p><a style="color:inherit" href="./homepage/">Open the Pak Din homepage</a></p>
+    </noscript>
+    <div id="load-error" hidden style="padding:24px" role="alert">
+        <p>We couldn’t load the homepage. Check your connection and try again.</p>
+        <button type="button" id="retry">Try again</button>
+        <a style="color:inherit" href="./homepage/">Open homepage directly</a>
+    </div>
     <script>
         const siteBase = location.hostname.endsWith('github.io')
             ? '/pakdindalca/homepage/'
             : '/homepage/';
         fetch(siteBase + 'index.html', { cache: 'no-store' })
-            .then(response => response.text())
+            .then(response => {
+                if (!response.ok) throw new Error('Homepage request failed');
+                return response.text();
+            })
             .then(page => {
-                const withBase = page.replace(/<head>/i, `<head><base href="${siteBase}">`);
+                if (!/<head\b[^>]*>/i.test(page) || !/<body\b/i.test(page) ||
+                    !/<\/body>/i.test(page) || page.includes('id="load-error"')) {
+                    throw new Error('Invalid homepage');
+                }
+                const withBase = page.replace(/<head\b[^>]*>/i, head => head + '<base href="' + siteBase + '">');
                 document.open();
                 document.write(withBase);
                 document.close();
             })
             .catch(() => {
-                document.body.innerHTML = '<p style="padding:24px">Please refresh the page.</p>';
+                document.querySelector('.boot-screen').remove();
+                document.getElementById('load-error').hidden = false;
+                document.getElementById('retry').onclick = () => location.reload();
             });
     </script>
 </body>
