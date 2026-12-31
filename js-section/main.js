@@ -5,6 +5,9 @@
 
 document.addEventListener('DOMContentLoaded', () => {
 
+    const prefersReducedMotion = () =>
+        window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
+
     document.documentElement.classList.add('site-loading');
     const loadingScreen = document.querySelector('.boot-screen') || document.createElement('div');
     loadingScreen.classList.add('site-loading-screen');
@@ -132,7 +135,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.appendChild(backTop);
         const updateBackTop = () => backTop.classList.toggle('is-visible', window.scrollY > 520);
         window.addEventListener('scroll', updateBackTop, { passive: true });
-        backTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+        backTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'instant' : 'smooth' }));
         updateBackTop();
     }
 
@@ -629,38 +632,29 @@ if (video) {
     const revealEls = document.querySelectorAll('.reveal');
 
     if (revealEls.length) {
+        const showAll = () => revealEls.forEach(el => el.classList.add('visible'));
 
-        const observer = new IntersectionObserver((entries) => {
+        if (prefersReducedMotion() || typeof IntersectionObserver !== 'function') {
+            showAll();
+        } else {
+            const observer = new IntersectionObserver(entries => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.1 });
 
-            entries.forEach(entry => {
+            revealEls.forEach(el => observer.observe(el));
 
-                if (entry.isIntersecting) {
-
-                    entry.target.classList.add('visible');
-
-                    observer.unobserve(entry.target);
-                }
-            });
-
-        }, {
-            threshold: 0.1
-        });
-
-        revealEls.forEach(el => observer.observe(el));
-
-
-        /* Safety net: force everything visible if the observer
-           ever misses an element */
-
-        setTimeout(() => {
-
-            revealEls.forEach(el => {
-                el.classList.add('visible');
-            });
-
-        }, 1500);
+            // Keep content accessible even if an intersection is missed.
+            setTimeout(() => {
+                observer.disconnect();
+                showAll();
+            }, 1500);
+        }
     }
-
 
     /* ── Scroll-to-top button ──────────────── */
     document
@@ -669,7 +663,7 @@ if (video) {
 
             window.scrollTo({
                 top: 0,
-                behavior: 'smooth'
+                behavior: prefersReducedMotion() ? 'instant' : 'smooth'
             });
         });
 
