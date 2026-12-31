@@ -60,8 +60,31 @@ document.addEventListener('DOMContentLoaded', () => {
     if (menuGrid && window.supabase && window.PAKDIN_SUPABASE_URL) {
         const menuDb = supabase.createClient(window.PAKDIN_SUPABASE_URL, window.PAKDIN_SUPABASE_ANON_KEY);
         menuDb.from('menu_items').select('*').eq('available', true).order('created_at').then(({data}) => {
-            if (!data || !data.length) return;
-            menuGrid.innerHTML = data.map(item => `<article class="menu-card reveal"><img class="menu-card-photo" src="${item.photo_url || '../image/food-section/Nasi Dalcha Ayam.webp'}" alt="${item.name}"><div class="menu-card-body"><div class="menu-card-tag">Available</div><h3>${item.name}</h3><p>${item.description || ''}</p><div class="menu-card-footer"><strong>RM ${Number(item.price).toFixed(2)}</strong><span class="availability"><i></i> Available</span><a href="order.html" class="btn-primary">Add to Order</a></div></div></article>`).join('');
+            if (!Array.isArray(data)) return;
+            const cards = [];
+            const fallback = '../image/food-section/Nasi Dalcha Ayam.webp';
+            for (const item of data) {
+                if (typeof item?.name !== 'string' || !item.name.trim()) continue;
+                const price = Number(item.price);
+                if (item.price == null || !String(item.price).trim() || !Number.isFinite(price) || price < 0) continue;
+                // These nodes arrive after the initial reveal observer has run.
+                const card = document.createElement('article');
+                card.className = 'menu-card reveal visible';
+                card.innerHTML = '<img class="menu-card-photo" loading="lazy" decoding="async">' +
+                    '<div class="menu-card-body"><div class="menu-card-tag">Available</div>' +
+                    '<h3></h3><p></p><div class="menu-card-footer"><strong></strong>' +
+                    '<span class="availability"><i></i> Available</span>' +
+                    '<a href="order.html" class="btn-primary">Add to Order</a></div></div>';
+                const image = card.querySelector('img');
+                image.alt = item.name;
+                image.addEventListener('error', () => { image.src = fallback; }, { once: true });
+                image.src = item.photo_url || fallback;
+                card.querySelector('h3').textContent = item.name;
+                card.querySelector('p').textContent = item.description || '';
+                card.querySelector('strong').textContent = 'RM ' + price.toFixed(2);
+                cards.push(card);
+            }
+            if (cards.length) menuGrid.replaceChildren(...cards);
         });
     }
 
