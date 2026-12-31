@@ -235,28 +235,44 @@ document.addEventListener('DOMContentLoaded', () => {
             const email = document.getElementById('newsletterEmail').value.trim().toLowerCase();
             const button = document.getElementById('newsletterSubmit');
             const status = document.getElementById('newsletterMessage');
+            if (button.disabled) return;
             if (!email || !/^\S+@\S+\.\S+$/.test(email)) { status.textContent = 'Please enter a valid email address.'; status.className = 'newsletter-message error'; return; }
+            const label = button.textContent;
             button.disabled = true;
             button.textContent = 'Saving…';
-            let error = null;
-            if (newsletterDb) {
-                ({ error } = await newsletterDb.from('newsletter_subscribers').insert({ email }));
-            } else {
-                try {
-                    const response = await fetch(window.PAKDIN_SUPABASE_URL + '/rest/v1/newsletter_subscribers', { method: 'POST', headers: { apikey: window.PAKDIN_SUPABASE_ANON_KEY, Authorization: 'Bearer ' + window.PAKDIN_SUPABASE_ANON_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ email }) });
-                    if (!response.ok) error = { message: 'Subscription request failed.' };
-                } catch (requestError) { error = requestError; }
-            }
-            if (error && error.code !== '23505') {
-                status.textContent = 'We could not save your email. Please try again.';
-                status.className = 'newsletter-message error';
-            } else {
+            try {
+                if (newsletterDb) {
+                    const { error } = await newsletterDb.from('newsletter_subscribers').insert({ email });
+                    if (error && error.code !== '23505') throw error;
+                } else {
+                    if (!window.PAKDIN_SUPABASE_URL || !window.PAKDIN_SUPABASE_ANON_KEY) {
+                        throw new Error('Newsletter unavailable');
+                    }
+                    const response = await fetch(window.PAKDIN_SUPABASE_URL + '/rest/v1/newsletter_subscribers', {
+                        method: 'POST',
+                        headers: {
+                            apikey: window.PAKDIN_SUPABASE_ANON_KEY,
+                            Authorization: 'Bearer ' + window.PAKDIN_SUPABASE_ANON_KEY,
+                            'Content-Type': 'application/json',
+                            Prefer: 'return=minimal'
+                        },
+                        body: JSON.stringify({ email })
+                    });
+                    if (!response.ok) {
+                        const error = await response.json();
+                        if (error.code !== '23505') throw new Error('Subscription request failed');
+                    }
+                }
                 status.textContent = 'Thank you — you are subscribed to Pak Din news.';
                 status.className = 'newsletter-message success';
                 newsletterForm.reset();
+            } catch {
+                status.textContent = 'We could not save your email. Please try again.';
+                status.className = 'newsletter-message error';
+            } finally {
+                button.disabled = false;
+                button.textContent = label;
             }
-            button.disabled = false;
-            button.textContent = 'Subscribe Now';
         });
     }
 
