@@ -82,18 +82,26 @@ function updateOpeningStatus() {
     el.parentElement.classList.toggle('is-closed', !open);
 }
 
+let confirmationTrigger;
+
 function showConfirmation() {
     if (!cart.length) return;
     const summary = document.getElementById('confirmSummary');
     if (summary) summary.innerHTML = '<div class="confirm-reference">Order reference: <strong>' + orderReference() + '</strong></div>' + cart.map(function (i) {
         return '<div class="confirm-row"><span>' + i.qty + ' × ' + i.name + '</span><strong>' + formatRM(i.cents * i.qty) + '</strong></div>';
     }).join('') + '<div class="confirm-row confirm-total"><span>Total with booking fee</span><strong>' + document.getElementById('cartTotal').textContent + '</strong></div>';
-    document.getElementById('confirmOverlay').hidden = false;
+    const overlay = document.getElementById('confirmOverlay');
+    confirmationTrigger = document.activeElement;
+    overlay.hidden = false;
+    overlay.querySelector('.cart-close').focus();
 }
 
 function closeConfirmation() {
     const overlay = document.getElementById('confirmOverlay');
-    if (overlay) overlay.hidden = true;
+    if (!overlay || overlay.hidden) return;
+    overlay.hidden = true;
+    if (confirmationTrigger?.isConnected) confirmationTrigger.focus();
+    confirmationTrigger = null;
 }
 
 function confirmAndSend() {
@@ -177,15 +185,21 @@ function openCart() {
     const drawer = document.getElementById('cartDrawer');
     const overlay = document.getElementById('cartOverlay');
     if (!drawer) return;
+    drawer.inert = false;
     drawer.classList.add('cart-open');
     drawer.setAttribute('aria-hidden', 'false');
     if (overlay) overlay.classList.add('active');
+    drawer.querySelector('.cart-close').focus();
 }
 
 function closeCart() {
     const drawer = document.getElementById('cartDrawer');
     const overlay = document.getElementById('cartOverlay');
     if (!drawer) return;
+    if (!drawer.classList.contains('cart-open')) return;
+    closeConfirmation();
+    document.querySelector('.cart-fab').focus();
+    drawer.inert = true;
     drawer.classList.remove('cart-open');
     drawer.setAttribute('aria-hidden', 'true');
     if (overlay) overlay.classList.remove('active');
@@ -368,9 +382,29 @@ document.addEventListener('DOMContentLoaded', function () {
     const nameField = document.getElementById('orderName');
     if (nameField) nameField.addEventListener('input', function () { showHint(''); });
 
-    // Escape closes the drawer
+    // Only the topmost dialog owns Escape and the tab sequence.
     document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape') closeCart();
+        if (event.defaultPrevented || !drawer?.classList.contains('cart-open')) return;
+        const confirmation = document.getElementById('confirmOverlay');
+        const panel = confirmation && !confirmation.hidden ? confirmation : drawer;
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            if (panel === confirmation) closeConfirmation();
+            else closeCart();
+            return;
+        }
+        if (event.key !== 'Tab') return;
+        const controls = Array.from(panel.querySelectorAll(
+            'button, input, select, textarea, a[href], [tabindex]'
+        )).filter(el => el.tabIndex >= 0 && !el.disabled && el.getClientRects().length);
+        if (!controls.length) return;
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (!panel.contains(document.activeElement) ||
+            document.activeElement === (event.shiftKey ? first : last)) {
+            event.preventDefault();
+            (event.shiftKey ? last : first).focus();
+        }
     });
 
     renderCart();
