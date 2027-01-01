@@ -841,7 +841,10 @@ html.hero-ready .hero-bg-img {
     position: relative;
     overflow: hidden;
     isolation: isolate;
-    margin: 0 4px 18px;
+    --legacy-inset: clamp(12px, 1.5vw, 24px);
+    box-sizing: border-box;
+    width: calc(100% - 2 * var(--legacy-inset));
+    margin: var(--legacy-inset) auto;
     border: 4px solid #c5923c;
     border-radius: 34px;
     background: linear-gradient(135deg, #101d27, #182b31);
