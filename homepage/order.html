@@ -158,14 +158,14 @@
     </div>
 </section>
 
-<div class="cart-fab" onclick="openCart()">
+<button type="button" class="cart-fab" aria-label="Open cart" aria-haspopup="dialog" aria-controls="cartDrawer" onclick="openCart()">
     🛒
     <span class="cart-fab-count" id="cartCount">0</span>
-</div>
+</button>
 
 <div class="cart-overlay" id="cartOverlay" onclick="closeCart()"></div>
 
-<div class="cart-drawer" id="cartDrawer" role="dialog" aria-label="Your order">
+<div class="cart-drawer" id="cartDrawer" inert role="dialog" aria-modal="true" aria-label="Your order">
     <h3>
         Your Order
         <button type="button" class="cart-close" onclick="closeCart()" aria-label="Close cart">✕</button>
