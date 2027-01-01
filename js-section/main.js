@@ -116,11 +116,23 @@ document.addEventListener('DOMContentLoaded', () => {
         lightbox.innerHTML = '<button class="lightbox-close" type="button" aria-label="Close image">×</button><img alt="">';
         document.body.appendChild(lightbox);
         const preview = lightbox.querySelector('img');
-        galleryImages.forEach(image => image.addEventListener('click', () => {
-            preview.src = image.currentSrc || image.src;
-            preview.alt = image.alt;
-            lightbox.showModal();
-        }));
+        galleryImages.forEach(image => {
+            image.tabIndex = 0;
+            image.setAttribute('role', 'button');
+            image.setAttribute('aria-haspopup', 'dialog');
+            image.setAttribute('aria-label', image.alt || 'View image');
+            image.addEventListener('keydown', event => {
+                if (event.key !== 'Enter' && event.key !== ' ') return;
+                event.preventDefault();
+                if (!event.repeat) image.click();
+            });
+            image.addEventListener('click', () => {
+                preview.src = image.currentSrc || image.src;
+                preview.alt = image.alt;
+                lightbox.setAttribute('aria-label', image.alt || 'Image preview');
+                lightbox.showModal();
+            });
+        });
         lightbox.addEventListener('click', event => {
             if (event.target === lightbox || event.target.closest('.lightbox-close')) lightbox.close();
         });
